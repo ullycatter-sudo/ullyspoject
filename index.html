@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>插畫師生涯管理系統 - ulee 專屬</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: #1e293b;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stat-fill {
+            height: 100%;
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .btn-action {
+            transition: all 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-action:active {
+            transform: scale(0.95);
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            background: #6366f1;
+            color: white;
+            font-weight: bold;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease-out;
+            z-index: 100;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .history-item {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .text-negative {
+            color: #f87171 !important;
+            text-shadow: 0 0 8px rgba(248, 113, 113, 0.3);
+        }
+
+        .avatar-container {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid rgba(99, 102, 241, 0.5);
+            cursor: pointer;
+            position: relative;
+            background: #1e293b;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+        }
+        
+        .avatar-container:hover {
+            transform: scale(1.05);
+            border-color: #6366f1;
+        }
+
+        .avatar-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #475569;
+            font-size: 24px;
+        }
+
+        .total-stat-glow {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 bg-slate-950">
+    <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左側：人物屬性與資質 -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="glass-card rounded-3xl p-6 border-indigo-500/30">
+                <div class="mb-4">
+                    <h1 class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-2">Character Profile</h1>
+                    
+                    <div class="flex items-center gap-4">
+                        <div class="avatar-container" id="avatar-btn" title="點擊上傳頭像">
+                            <div id="avatar-display" class="h-full w-full">
+                                <div class="avatar-placeholder">👤</div>
+                            </div>
+                            <input type="file" id="avatar-input" class="hidden" accept="image/*">
+                        </div>
+                        
+                        <div class="text-2xl font-black">
+                            <span class="text-sm block font-normal text-slate-400">插畫師</span>
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">ulee</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 業界聲望 -->
+                <div class="mb-6 p-4 bg-indigo-500/10 rounded-2xl border border-indigo-500/20">
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-sm font-bold text-indigo-300">業界聲望</span>
+                        <span class="text-xs font-mono text-indigo-400">Lv.<span id="fame-level">1</span></span>
+                    </div>
+                    <div class="stat-bar">
+                        <div id="fame-bar" class="stat-fill bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]" style="width: 0%"></div>
+                    </div>
+                    <div class="mt-1 text-[10px] text-right text-slate-500">
+                        <span id="fame-xp">0</span> / <span id="fame-next">100</span> EXP
+                    </div>
+                </div>
+
+                <!-- 人物資質 -->
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-xs font-bold text-slate-500 uppercase tracking-widest">人物資質 (Traits)</h2>
+                    </div>
+
+                    <!-- 資質等級 -->
+                    <div class="p-3 bg-amber-500/5 rounded-xl border border-amber-500/10 mb-2">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] font-bold text-amber-400 uppercase">資質等級</span>
+                            <span class="text-[10px] font-mono text-amber-500/80">Lv.<span id="traits-level">1</span> (TOTAL: <span id="total-traits-xp">0</span>)</span>
+                        </div>
+                        <div class="stat-bar bg-slate-800/50">
+                            <div id="bar-total-traits" class="stat-fill bg-gradient-to-r from-amber-600 to-amber-400 total-stat-glow" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-slate-300">智慧與眼界</span>
+                            <span id="stat-wisdom-val" class="text-blue-400 font-bold">0</span>
+                        </div>
+                        <div class="stat-bar"><div id="bar-wisdom" class="stat-fill bg-blue-500" style="width: 0%"></div></div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-slate-300">藝術智慧</span>
+                            <span id="stat-art-val" class="text-purple-400 font-bold">0</span>
+                        </div>
+                        <div class="stat-bar"><div id="bar-art" class="stat-fill bg-purple-500" style="width: 0%"></div></div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-slate-300">健康</span>
+                            <span id="stat-health-val" class="text-green-400 font-bold">0</span>
+                        </div>
+                        <div class="stat-bar"><div id="bar-health" class="stat-fill bg-green-500" style="width: 0%"></div></div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-slate-300">美麗</span>
+                            <span id="stat-beauty-val" class="text-pink-400 font-bold">0</span>
+                        </div>
+                        <div class="stat-bar"><div id="bar-beauty" class="stat-fill bg-pink-500" style="width: 0%"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 動作紀錄與撤銷 -->
+            <div class="glass-card rounded-3xl p-5 border-slate-700/50">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest">歷史動作紀錄</h2>
+                    <span class="text-[10px] text-slate-500">最近 15 次</span>
+                </div>
+                <div id="action-history" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- 重置按鈕 -->
+            <div class="p-4 rounded-2xl border border-red-500/20 bg-red-500/5">
+                <button id="reset-all-btn" class="w-full text-xs font-bold text-red-400/60 hover:text-red-400 transition-colors py-2 border border-red-500/30 rounded-lg">
+                    重置所有經驗值與等級
+                </button>
+            </div>
+        </div>
+
+        <!-- 右側：任務與日常 -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- 作品開發管理 -->
+            <div class="glass-card rounded-3xl p-6">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">🎨 作品開發</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <input type="text" id="art-name" placeholder="作品名稱 (例如: 夏日祭典)" class="bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <select id="art-difficulty" class="bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white">
+                        <option value="1">難度 1 (10 聲望)</option>
+                        <option value="2">難度 2 (30 聲望)</option>
+                        <option value="3" selected>難度 3 (60 聲望)</option>
+                        <option value="4">難度 4 (100 聲望)</option>
+                        <option value="5">難度 5 (200 聲望)</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <input type="text" id="art-stages" placeholder="階段設置 (可用半形逗號 , 或全形逗號 ， 分隔)" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none">
+                </div>
+                <button id="add-project-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 py-3 rounded-xl font-bold transition-all">立項新作品</button>
+
+                <div id="art-list" class="mt-6 space-y-4"></div>
+            </div>
+
+            <!-- 日常行為按鈕 -->
+            <div class="glass-card rounded-3xl p-6">
+                <h2 class="text-lg font-bold mb-4">📅 今天有...</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center" id="daily-actions"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification-container"></div>
+
+    <script>
+        const INITIAL_STATE = {
+            avatar: null,
+            fameXp: 0,
+            fameLevel: 1,
+            traits: {
+                wisdom: { xp: 0 },
+                art: { xp: 0 },
+                health: { xp: 0 },
+                beauty: { xp: 0 }
+            },
+            projects: [],
+            history: [] 
+        };
+
+        let state = JSON.parse(JSON.stringify(INITIAL_STATE));
+
+        const ACTIONS = [
+            { label: "閱讀(成長/工具)", effect: { wisdom: 30 } },
+            { label: "看漫畫/動畫", effect: { art: 30 } },
+            { label: "看電影", effect: { art: 30 } },
+            { label: "欣賞畫冊", effect: { art: 30 } },
+            { label: "看繪圖教學", effect: { art: 30 } },
+            { label: "欣賞作品", effect: { art: 30 } },
+            { label: "溜冰", effect: { health: 30 } },
+            { label: "跑步機", effect: { health: 30 } },
+            { label: "擦臉部保養品", effect: { beauty: 30 } },
+            { label: "敷面膜", effect: { beauty: 30 } },
+            { label: "刷牙", effect: { beauty: 15, health: 15 } },
+            { label: "洗臉", effect: { beauty: 30 } },
+            { label: "沒刷牙/洗臉", effect: { beauty: -30, health: -30 } },
+            { label: "快速卸妝", effect: { beauty: -10 } },
+            { label: "點眼藥水保養", effect: { health: 30 } },
+            { label: "12點前睡覺", effect: { health: 60 } },
+            { label: "熬夜", effect: { health: -60, beauty: -60 } },
+            { label: "洗澡", effect: { health: 30 } },
+            { label: "整理房間", effect: { health: 10 } },
+            { label: "吃甜食", effect: { health: -15, beauty: -15 } },
+            { label: "完全沒吃甜食", effect: { health: 30, beauty: 30 } },
+            { label: "吃炸物", effect: { health: -15, beauty: -15 } },
+            { label: "喝水 500cc", effect: { health: 10, beauty: 10 } },
+            { label: "喝水 1000cc", effect: { health: 30, beauty: 30 } },
+            { label: "喝水 1500cc", effect: { health: 60, beauty: 60 } },
+            { label: "吃水果", effect: { health: 30, beauty: 30 } },
+            { label: "吃保健食品", effect: { health: 30, beauty: 30 } }
+        ];
+
+        function init() {
+            const saved = localStorage.getItem('ulee_rpg_v5');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                state = { ...INITIAL_STATE, ...parsed };
+                if (!state.traits) state.traits = JSON.parse(JSON.stringify(INITIAL_STATE.traits));
+            }
+            
+            document.getElementById('avatar-btn').onclick = () => document.getElementById('avatar-input').click();
+            document.getElementById('avatar-input').onchange = handleAvatarUpload;
+            document.getElementById('reset-all-btn').onclick = confirmReset;
+            document.getElementById('add-project-btn').onclick = addArtProject;
+
+            renderDailyActions();
+            renderHistory();
+            renderProjects();
+            updateUI(true); 
+            updateAvatarDisplay();
+        }
+
+        function save() {
+            localStorage.setItem('ulee_rpg_v5', JSON.stringify(state));
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    state.avatar = e.target.result;
+                    updateAvatarDisplay();
+                    save();
+                    showNotification("頭像已更新！");
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updateAvatarDisplay() {
+            const display = document.getElementById('avatar-display');
+            if (state.avatar) {
+                display.innerHTML = `<img src="${state.avatar}" alt="Avatar">`;
+            } else {
+                display.innerHTML = `<div class="avatar-placeholder">👤</div>`;
+            }
+        }
+
+        function renderDailyActions() {
+            const container = document.getElementById('daily-actions');
+            container.innerHTML = '';
+            ACTIONS.forEach(act => {
+                const btn = document.createElement('button');
+                btn.className = `btn-action flex flex-col items-center justify-center p-2 rounded-xl text-[10px] glass-card hover:bg-white/10`;
+                
+                let preview = "";
+                for (let k in act.effect) {
+                    const isPos = act.effect[k] > 0;
+                    preview += `<span class="${isPos ? 'text-green-400' : 'text-red-400'}">${isPos ? '+' : ''}${act.effect[k]}</span> `;
+                }
+
+                btn.innerHTML = `<span class="text-slate-200 mb-1 leading-tight h-8 flex items-center">${act.label}</span><div class="font-bold opacity-80">${preview}</div>`;
+                btn.onclick = () => applyAction(act);
+                container.appendChild(btn);
+            });
+        }
+
+        function applyAction(act) {
+            for (let trait in act.effect) {
+                if (state.traits[trait]) {
+                    state.traits[trait].xp += act.effect[trait];
+                }
+            }
+            
+            addHistoryRecord(act.label, act.effect);
+            updateUI();
+            renderHistory();
+            save();
+        }
+
+        function addHistoryRecord(label, effect, extra = null) {
+            const record = {
+                id: Date.now(),
+                label: label,
+                effect: effect || {},
+                extra: extra, // 用於儲存作品撤銷相關資訊
+                timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            };
+            state.history.unshift(record);
+            if (state.history.length > 15) state.history.pop();
+        }
+
+        window.undoAction = function(id) {
+            const index = state.history.findIndex(h => h.id === id);
+            if (index === -1) return;
+            
+            const record = state.history[index];
+
+            // 如果是作品相關的歷史紀錄
+            if (record.extra && record.extra.type === 'project_advance') {
+                const p = state.projects.find(proj => proj.id === record.extra.projectId);
+                if (p) {
+                    // 如果原本是完稿，現在撤銷需扣除獎勵
+                    if (p.isCompleted) {
+                        state.fameXp -= p.fameReward;
+                        p.isCompleted = false;
+                    }
+                    p.currentStageIndex = Math.max(0, p.currentStageIndex - 1);
+                    renderProjects();
+                }
+            } else {
+                // 一般資質扣除
+                for (let trait in record.effect) {
+                    if (state.traits[trait]) {
+                        state.traits[trait].xp -= record.effect[trait];
+                    }
+                }
+            }
+            
+            state.history.splice(index, 1);
+            showNotification(`已撤銷：${record.label}`);
+            updateUI();
+            renderHistory();
+            save();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('action-history');
+            container.innerHTML = '';
+            
+            if (!state.history || state.history.length === 0) {
+                container.innerHTML = '<div class="text-[10px] text-slate-600 italic text-center py-4">尚無動作紀錄</div>';
+                return;
+            }
+
+            state.history.forEach(h => {
+                const div = document.createElement('div');
+                div.className = "history-item bg-white/5 border border-white/5 p-2 rounded-lg flex justify-between items-center";
+                div.innerHTML = `
+                    <div class="flex flex-col">
+                        <span class="text-[10px] text-white/80 font-medium">${h.label}</span>
+                        <span class="text-[9px] text-slate-500">${h.timestamp}</span>
+                    </div>
+                    <button onclick="undoAction(${h.id})" class="text-[9px] bg-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-400 px-2 py-1 rounded transition-colors">撤銷</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function addArtProject() {
+            const name = document.getElementById('art-name').value;
+            const diff = parseInt(document.getElementById('art-difficulty').value);
+            const stagesRaw = document.getElementById('art-stages').value;
+            if (!name || !stagesRaw) return;
+
+            const stages = stagesRaw.split(/[,，]/).map(s => s.trim()).filter(s => s !== "");
+            if (stages.length === 0) {
+                showNotification("請至少設置一個階段！");
+                return;
+            }
+
+            state.projects.push({
+                id: Date.now(),
+                name,
+                difficulty: diff,
+                stages: stages,
+                currentStageIndex: 0,
+                isCompleted: false,
+                fameReward: diff * 20
+            });
+            
+            document.getElementById('art-name').value = '';
+            document.getElementById('art-stages').value = '';
+            renderProjects();
+            save();
+            showNotification(`已開啟新作品：${name}`);
+        }
+
+        window.advanceProject = function(id) {
+            const p = state.projects.find(p => p.id === id);
+            if (!p || p.isCompleted) return;
+
+            const stageName = p.stages[p.currentStageIndex];
+            p.currentStageIndex++;
+            
+            // 記錄到歷史中
+            addHistoryRecord(`完成《${p.name}》- ${stageName}`, {}, { 
+                type: 'project_advance', 
+                projectId: id 
+            });
+
+            if (p.currentStageIndex >= p.stages.length) {
+                p.isCompleted = true;
+                state.fameXp += p.fameReward;
+                showNotification(`🏆 完成《${p.name}》，聲望 +${p.fameReward}`);
+            } else {
+                showNotification(`已完成階段：${stageName}`);
+            }
+            
+            renderProjects();
+            renderHistory();
+            updateUI();
+            save();
+        }
+
+        window.deleteProject = function(id) {
+            state.projects = state.projects.filter(p => p.id !== id);
+            renderProjects();
+            save();
+        }
+
+        function renderProjects() {
+            const container = document.getElementById('art-list');
+            container.innerHTML = '';
+            state.projects.forEach(p => {
+                const prog = Math.round((p.currentStageIndex / p.stages.length) * 100);
+                const div = document.createElement('div');
+                div.className = `w-full p-5 rounded-2xl glass-card border-l-4 ${p.isCompleted ? 'border-green-500 opacity-60' : 'border-indigo-500'}`;
+                div.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded font-bold uppercase tracking-widest">難度 ${p.difficulty}</span>
+                            <h3 class="font-bold text-base text-white truncate max-w-[200px] md:max-w-md">${p.name}</h3>
+                        </div>
+                        <span class="text-sm font-black text-indigo-400">${prog}%</span>
+                    </div>
+                    <div class="stat-bar mb-3"><div class="stat-fill bg-indigo-500" style="width: ${prog}%"></div></div>
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="text-xs text-slate-400">
+                            ${p.isCompleted ? '✨ <span class="text-green-400 font-bold">已完稿</span>' : '<span class="text-indigo-300">當前階段：</span>' + p.stages[p.currentStageIndex]}
+                        </div>
+                        <div class="flex gap-2">
+                            ${!p.isCompleted ? `<button onclick="advanceProject(${p.id})" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-6 py-2 rounded-xl font-bold transition-all shadow-lg shadow-indigo-600/20">完成階段</button>` : ''}
+                            <button onclick="deleteProject(${p.id})" class="text-xs text-slate-500 hover:text-red-400 px-2 py-2 transition-colors">刪除</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateUI(instant = false) {
+            // 處理等級跳轉邏輯
+            let fameNext = state.fameLevel * 100;
+            if (state.fameXp >= fameNext) {
+                state.fameXp -= fameNext;
+                state.fameLevel++;
+                showNotification("🎊 業界聲望提昇！");
+                updateUI(true);
+                return;
+            } else if (state.fameXp < 0 && state.fameLevel > 1) {
+                state.fameLevel--;
+                state.fameXp = (state.fameLevel * 100) + state.fameXp;
+                updateUI(true);
+                return;
+            }
+
+            // 更新介面數值
+            document.getElementById('fame-level').innerText = state.fameLevel;
+            const fameXpEl = document.getElementById('fame-xp');
+            fameXpEl.innerText = state.fameXp;
+            fameXpEl.className = state.fameXp < 0 ? 'text-negative' : '';
+            document.getElementById('fame-next').innerText = fameNext;
+
+            const fameBarEl = document.getElementById('fame-bar');
+            if (fameBarEl) {
+                const famePercent = Math.max(0, (state.fameXp / fameNext) * 100);
+                fameBarEl.style.width = `${famePercent}%`;
+            }
+
+            let totalTraitsXp = 0;
+            for (let k in state.traits) {
+                const val = state.traits[k].xp;
+                totalTraitsXp += val;
+                
+                const valEl = document.getElementById(`stat-${k}-val`);
+                if (valEl) {
+                    valEl.innerText = val;
+                    valEl.className = `font-bold ${val < 0 ? 'text-negative' : k === 'wisdom' ? 'text-blue-400' : k === 'art' ? 'text-purple-400' : k === 'health' ? 'text-green-400' : 'text-pink-400'}`;
+                }
+                
+                const barEl = document.getElementById(`bar-${k}`);
+                if (barEl) {
+                    const traitProgress = val < 0 ? 0 : Math.min(100, (val % 1000) / 10);
+                    barEl.style.width = `${traitProgress}%`;
+                }
+            }
+
+            const traitsLevel = Math.max(1, Math.floor(totalTraitsXp / 1000) + 1);
+            document.getElementById('traits-level').innerText = traitsLevel;
+            document.getElementById('total-traits-xp').innerText = totalTraitsXp;
+            
+            const totalBarEl = document.getElementById('bar-total-traits');
+            if (totalBarEl) {
+                const totalProgress = totalTraitsXp < 0 ? 0 : Math.min(100, (totalTraitsXp % 1000) / 10);
+                totalBarEl.style.width = `${totalProgress}%`;
+            }
+            save();
+        }
+
+        function confirmReset() {
+            if (confirm("🚨 警告：確定要將所有「業界聲望」與「人物資質」歸零嗎？\n（頭像與作品立項將保留）")) {
+                state.fameXp = 0;
+                state.fameLevel = 1;
+                state.history = [];
+                state.traits = {
+                    wisdom: { xp: 0 },
+                    art: { xp: 0 },
+                    health: { xp: 0 },
+                    beauty: { xp: 0 }
+                };
+                
+                updateUI(true);
+                renderHistory();
+                showNotification("🔄 系統數據已重置。");
+            }
+        }
+
+        function showNotification(msg) {
+            const container = document.getElementById('notification-container');
+            const div = document.createElement('div');
+            div.className = 'notification';
+            div.innerText = msg;
+            container.appendChild(div);
+            setTimeout(() => {
+                div.style.opacity = '0';
+                setTimeout(() => div.remove(), 500);
+            }, 3000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
